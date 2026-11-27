@@ -1,0 +1,49 @@
+name: validate-skills-and-samples
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Validate skill frontmatter, size and references
+        run: python3 scripts/validate_skills.py
+      - name: Parse Python files and fenced Python samples in every skill
+        run: |
+          python3 - <<'PY'
+          import ast
+          import re
+          import sys
+          from pathlib import Path
+
+          failures = 0
+
+          def check(source: str, label: str) -> None:
+              global failures
+              try:
+                  ast.parse(source, filename=label)
+              except SyntaxError as error:
+                  # Allow snippets containing top-level await without masking other syntax errors.
+                  wrapped = "async def _snippet_wrapper():\n" + "\n".join(
+                      "    " + line for line in source.splitlines()
+                  )
+                  try:
+                      ast.parse(wrapped, filename=label)
+                  except SyntaxError:
+                      print(f"SYNTAX {label}:{error.lineno}: {error.msg}")
+                      failures += 1
+
+          for path in sorted(Path("skills").rglob("*")):
+              if path.suffix == ".py":
+                  check(path.read_text(encoding="utf-8"), str(path))
+              elif path.suffix == ".md":
+                  text = path.read_text(encoding="utf-8")
+                  for index, sample in enumerate(re.findall(r"```python\n(.*?)```", text, re.S), start=1):
+                      check(sample, f"{path} (Python sample {index})")
+
+          sys.exit(1 if failures else 0)
+          PY
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
