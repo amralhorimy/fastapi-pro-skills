@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - workflow, compatibility, and evaluation
+- Repositioned the project as an engineering workflow for production-oriented FastAPI backends and documented Skills CLI selection and project/global scope.
+- Added an evidence-based agent compatibility matrix for Claude Code, Codex, Cursor, and GitHub Copilot; separated native skills support from installer testing and stated runtime-test limits.
+- Added a runnable reference project, Before/After example, engineering decisions, six practical evaluation scenarios, and artifact-backed results with test and environment limitations.
+- Added reference-project behavioral tests to GitHub Actions; the real-Redis integration test remains opt-in.
+
 ## Unreleased - public-release hardening
 - Made the foundation templates internally consistent and clarified local-development versus production deployment limits.
 - Hardened error responses and default logging against raw exception/detail leakage; clarified the boundary of security-event wiring.

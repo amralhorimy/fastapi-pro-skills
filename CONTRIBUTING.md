@@ -23,3 +23,12 @@ and add it to the routing table of `skills/fastapi-pro-workflow/SKILL.md`.
 Open an issue first if the change alters a core rule (layering, error handling, worker semantics). Include the scenario that
 motivated it.
 
+## Final release checklist
+
+Before publishing a release, confirm all of the following:
+
+- [ ] Set and verify the real GitHub `owner/repo`; replace placeholders and verify the canonical clone URL and repository links. Only add a status badge when its workflow URL has been confirmed.
+- [ ] Verify that the license covers the skills and bundled materials, and include required third-party license notices and attribution.
+- [ ] Confirm CI is enabled for the intended branches/tags and all required checks pass.
+- [ ] Run skill validation, build the `.skill` package, and inspect its contents and release artifacts.
+- [ ] Scan the repository and release package for secrets and private data; remove exposures and rotate any committed credentials.

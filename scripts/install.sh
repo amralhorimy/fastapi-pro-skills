@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Install the skills for Claude Code (or any agent that reads SKILL.md folders).
+# Claude Code-only local installer. For other agents, use the Skills CLI.
 #   ./scripts/install.sh                  -> user-level:    ~/.claude/skills
 #   ./scripts/install.sh --project        -> project-level: ./.claude/skills
 #   ./scripts/install.sh --force          -> back up existing skills before replacing them

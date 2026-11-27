@@ -2,17 +2,22 @@
 
 [العربية](README.ar.md) · English
 
-**Opinionated agent skills for designing, building, and reviewing substantial FastAPI backends.**
-They encode one way of working, distilled from a real production codebase (a hexagonal modular
-monolith with 13 modules, Redis-Streams workers, event-driven counters, a personalised feed, an HMAC audit chain,
-Prometheus/Loki monitoring) and two smaller showcase projects: plan in phases, define contracts first, build inside-out
-with architecture enforced by tests, central error handling, workers and events, security and audit, observability,
-evidence-based verification, and honest documentation.
-These are adaptable guidance and reference examples, not a turnkey scaffold or a guarantee of production readiness or security.
-Review each recommendation against your stack, threat model, and operational requirements, then run the checks for your project.
+**An engineering workflow for building production-oriented FastAPI backends with AI agents—not a collection of prompts.**
 
-Works with **Claude Code**, **Claude.ai skills**, and any agent that reads `SKILL.md` folders
-(copy the files into the agent's skills directory, or paste a skill's text as instructions).
+The 13 skills guide agents through planning, architecture, contracts, implementation, testing, security, observability, and release readiness. They draw on a production hexagonal modular monolith and smaller showcase projects. They are adaptable guidance, not a turnkey scaffold or a guarantee of production readiness or security. Review recommendations against your stack and threat model, then verify them in your own environment.
+
+## Install
+
+The recommended cross-agent installer is [Vercel's Skills CLI](https://github.com/vercel-labs/skills). From the project where the skills should be available:
+
+```bash
+npx skills add https://github.com/amralhorimy/fastapi-pro-skills --list
+npx skills add https://github.com/amralhorimy/fastapi-pro-skills --agent claude-code --skill fastapi-pro-workflow
+```
+
+Replace `claude-code` with `codex` or `cursor` for those agents. Add more `--skill <name>` options to select additional skills. Without `--skill`, the CLI offers an interactive selection; without `-g`, it installs project-locally. Add `-g` only for a user-wide installation. The CLI requires Node.js 22.20 or later. See the [agent compatibility and test matrix](docs/AGENT-COMPATIBILITY.md) and the [usage guide](docs/USAGE.md), including GitHub Copilot instructions.
+
+The repository's `scripts/install.sh` is a **Claude Code-specific fallback** that copies skills into `.claude/skills` or `~/.claude/skills`; it is not the cross-agent installer. Existing skill folders are preserved by default. Use `--force` to back up and replace them.
 
 ## The skills
 
@@ -32,65 +37,49 @@ Works with **Claude Code**, **Claude.ai skills**, and any agent that reads `SKIL
 | `fastapi-code-upgrade` | Audit and refactor existing code safely |
 | `fastapi-docs-release` | README (bilingual), ADRs, CI, publish checklist |
 
-## Install
+## How to use
 
+Talk to your agent in natural language; skills are intended to activate on relevant tasks:
 
+- “Start a new FastAPI backend for X” → planning + foundation
+- “Add comments and likes to the API” → contracts + add-module
+- “Design a personalised feed that is cheap to run” → major-feature → phases
+- “Review my project and make it professional” → code-upgrade
+- “Move this LLM call to a separate worker with streaming” → async-workers
+- “Prepare this for GitHub” → docs-release
 
-```bash
-REPOSITORY_URL='https://github.com/amralhorimy/fastapi-pro-skills'  # sample value is not a real URL
-git clone "$REPOSITORY_URL" && cd fastapi-pro-skills
-./scripts/install.sh              # ~/.claude/skills (all projects)
-./scripts/install.sh --project    # ./.claude/skills (run inside your project)
-python3 scripts/validate_skills.py
-```
+Choose **guided** mode (you write; the agent explains and reviews) or **delivery** mode (the agent writes) explicitly when it matters.
 
-By default, installation keeps any skill directory that already exists and reports that it was preserved. To replace
-existing skills, pass `--force`; the installer first creates a sibling backup named `<skill>.backup.<timestamp>.<pid>`
-inside the destination. Unknown or repeated options are rejected. See the [usage guide](docs/USAGE.md) for details.
+## Reference project and engineering examples
 
-Optionally copy `templates/CLAUDE.md` into your project root so the agent follows the rules even without
-triggering a skill.
+The runnable [reference project](examples/reference-project/README.md) demonstrates an app factory, `notes` and `comments` modules, ownership checks, idempotency, architecture tests, and Redis Streams worker helpers. Its authentication token codec is explicitly a teaching example, not production identity. The project includes deterministic fake-based tests and an opt-in real-Redis integration test.
 
-## Use
+- [Before / After refactoring walkthrough](docs/BEFORE-AFTER.md)
+- [Engineering decisions and trade-offs](docs/ENGINEERING-DECISIONS.md)
+- [Six practical evaluation scenarios](evals/SCENARIOS.md) and [recorded results](evals/RESULTS.md)
 
-Just talk to your agent in natural language - skills trigger on intent:
+## Architecture profiles
 
-- "Start a new FastAPI backend for X" -> planning + foundation
-- "Add comments and likes to the API" -> contracts + add-module
-- "Design a personalised feed that is cheap to run" -> major-feature -> phases
-- "Review my project and make it professional" -> code-upgrade
-- "Move this LLM call to a separate worker with streaming" -> async-workers
-- "Prepare this for GitHub" -> docs-release
+- **Profile A — hexagonal modular monolith** (default): `src/<pkg>/{modules,platform,shared,entrypoints}`; each module separates `domain / application / adapters`, with import-linter and AST tests enforcing boundaries.
+- **Profile B — lite** (small/showcase): `src/app/modules/<m>/{routes,service,repo,...}` with only the platform services and workers the project needs.
 
-Two delivery modes are built in: **guided** (you write the code, the agent explains and reviews) and
-**delivery** (the agent writes the code). Tell it which you prefer once.
-
-## Two profiles
-
-- **Profile A - hexagonal modular monolith** (default): `src/<pkg>/{modules,platform,shared,entrypoints}`, each module
-  `domain / application / adapters`, import-linter + AST tests enforce it.
-- **Profile B - lite** (small/showcase): `src/app/modules/<m>/{routes,service,repo,...}` with only the platform services and workers the project actually needs.
-
-```
-client -> Nginx -> API (adapters/http -> application use case -> domain entity/ports -> adapters/persistence -> platform: Mongo/Redis/MinIO)
-use case -> event (Redis Stream) -> consumer groups in worker containers (counters, archive, notifications, ...)
+```text
+client -> Nginx -> API (HTTP adapter -> application use case -> domain ports -> persistence adapter -> platform)
+use case -> event (Redis Stream) -> consumer groups in worker containers
 use case -> job (Redis Stream) -> worker -> result -> pub/sub -> SSE -> client
-every hop: correlation id, structured logs, metrics, typed errors (one classifier, two paths)
+across hops: correlation id, structured logs, metrics, typed errors
 ```
-Illustrative architecture only: these services are optional examples for some Profile A systems, not dependencies of this skills repository or mandatory choices for every project.
 
-## More
+This is illustrative, not a mandatory stack. Redis, Nginx, MongoDB, and other infrastructure are optional choices, not dependencies of this skills repository.
 
-- [Usage guide (Claude Code, Claude.ai, other agents)](docs/USAGE.md)
-- [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+## Verification status
+
+The repo's skill checks and reference-project test suite run in local validation and CI configuration. Installation was exercised through Skills CLI for Claude Code, Codex, Cursor, and GitHub Copilot target paths; GitHub's `gh skill` preview and Copilot installation were also tested. These checks validate discovery/installation paths, **not execution inside the Claude Code, Codex, Cursor, or Copilot agent applications**. See the compatibility matrix and evaluation results for exact scope and limitations.
 
 ## Contributing
 
-Skills are plain Markdown. Keep each `SKILL.md` under 500 lines, put long material in `references/`,
-make descriptions specific about *when* to trigger, and run `python3 scripts/validate_skills.py`.
-
-
+Skills are plain Markdown. Keep each `SKILL.md` under 500 lines, put long material in `references/`, make descriptions specific about when they trigger, and run `python3 scripts/validate_skills.py`.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
